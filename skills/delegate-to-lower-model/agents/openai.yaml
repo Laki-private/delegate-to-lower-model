@@ -1,0 +1,7 @@
+interface:
+  display_name: "5.6 Sol常時トークンルーター"
+  short_description: "品質を保ったまま総トークン消費を最小化する常時判定"
+  default_prompt: "Use $delegate-to-lower-model at the start of every 5.6 Sol task to choose tools, direct work, or bounded lower-model execution by total-token cost without lowering quality."
+
+policy:
+  allow_implicit_invocation: true
