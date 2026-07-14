@@ -1,7 +1,7 @@
 interface:
   display_name: "上位モデル常時トークンルーター"
   short_description: "品質下限を上位モデル単独時と同等に保つ設計の常時委譲判定。委譲が成立した分だけ総トークンを削減する"
-  default_prompt: "Apply $delegate-to-lower-model routing before every task: deterministic tools first; delegate only fixed-spec, machine-verifiable, reversible minimal work to the lowest capable model; the top model keeps intent, spec, design, risk, legal judgment, client-facing text, and final acceptance. If the delegate model cannot be specified and confirmed, do not treat it as delegation. Open the skill body only when actually delegating."
+  default_prompt: "Apply $delegate-to-lower-model routing before every task: deterministic tools first; delegate only fixed-spec, machine-verifiable, reversible minimal work to the lowest capable model; if the total-token comparison is close or unclear, do not delegate; reply-only trivial tasks may proceed directly after a tool check. The top model keeps intent, spec, design, risk, legal judgment, client-facing text, and final acceptance. User-set limits and approval boundaries apply to delegates unchanged. If the delegate model cannot be specified and confirmed, do not treat it as delegation. Open the skill body only when actually delegating."
 
 policy:
   allow_implicit_invocation: true
