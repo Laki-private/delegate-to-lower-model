@@ -16,13 +16,15 @@ Claude Code 用スキル（OpenAI Codex CLI でも利用可）。上位モデル
 
 僅差・不明なら委譲しません。誤る方向を常に「品質安全側（=直接処理）」に倒す設計です。
 
+さらに v3（2026-07-21）で、委譲の有無に関わらず**上位モデル自身の読み書きを節約するトークン経済ルール**を常時層（description）に追加しました。Read は必要な行範囲のみ・同一内容の再読禁止・長いコマンド出力はファイル経由で必要部分のみ・応答へのコード/ログ転載は file:line 参照で代替・検証は一次証拠が揃い次第停止・結論だけ要る広範な読解は Explore(Haiku) を検討。委譲先へ渡す文脈も、ファイルの中身を貼らずパス＋行範囲を渡す方式です。
+
 ## 設計 — 3層構造でスキル自体のトークン税を抑える
 
 Claude Code のスキルは、description（frontmatter）が常時システムプロンプトに載り、本文は Skill ツール発動時に初めて読み込まれます。本文を毎ターン読み込むと、それだけで1,000トークンを超える固定費になります。そこで：
 
 | 層 | 読み込まれるタイミング | 役割 |
 |---|---|---|
-| description | 常時（それ自体が数百トークンの固定費。毎ターン本文をロードするより安い、という比較で採用） | 3択の判定ルールと絶対除外。日常の判定はここで行う |
+| description | 常時（それ自体が数百トークンの固定費。毎ターン本文をロードするより安い、という比較で採用） | 3択の判定ルールと絶対除外＋上位自身のトークン経済（v3）。日常の判定はここで行う |
 | SKILL.md 本文 | 委譲を実行すると決めた時のみ | 委譲の手順書（モデル選択・渡す仕様・検収）と、委譲実行時の追加除外（commit・デプロイ・自動パイプラインが読むファイル等） |
 | references/delegation-playbook.md | 大量定型（目安 N≥10）のみ | 大量並列の手順（canary・判定器の健全性確認など） |
 
@@ -57,7 +59,7 @@ git clone https://github.com/Laki-private/delegate-to-lower-model.git "$env:USER
 
 ### 推奨: 毎プロンプトのリマインダーフック（任意）
 
-判定の実施を毎プロンプト機構的に後押しする軽量フック（約40トークン/プロンプト）を用意しています。設定方法は [references/hook-setup.md](references/hook-setup.md) を参照してください。
+判定の実施を毎プロンプト機構的に後押しする軽量フック（約70トークン/プロンプト。ルーター判定＋トークン経済のリマインダー）を用意しています。設定方法は [references/hook-setup.md](references/hook-setup.md) を参照してください。
 
 ## 検証について
 
@@ -75,7 +77,7 @@ git clone https://github.com/Laki-private/delegate-to-lower-model.git "$env:USER
 
 A Claude Code skill that adds an **always-on delegation router** to sessions driven by top-tier models (Fable / Opus). Before every task it silently picks one of three routes: deterministic **tools** first; **delegate** only the minimal portion that is fully specified, requires zero in-flight judgment, has machine-checkable pass criteria, is reversible, and clearly costs fewer total tokens; otherwise the top model handles it **directly**. Intent, specs, design, root-cause analysis, risk and legal judgment, client-facing text, and final acceptance are never delegated. Ties resolve toward direct handling — the quality-safe side.
 
-To keep the skill's own token overhead low, the three-way routing rules and hard exclusions live in the frontmatter description (always in context); the skill body — delegation-time guardrails, model selection, and acceptance gates — is loaded only when actually delegating, and the bulk-operations playbook only for large repetitive jobs (N≥10). Acceptance is grounded in primary evidence: `git diff` enumeration instead of the delegate's self-report, source-text cross-checks for extractions, and seeded-failure tests for verification scripts. The skill text itself is in Japanese.
+To keep the skill's own token overhead low, the three-way routing rules and hard exclusions live in the frontmatter description (always in context); the skill body — delegation-time guardrails, model selection, and acceptance gates — is loaded only when actually delegating, and the bulk-operations playbook only for large repetitive jobs (N≥10). Acceptance is grounded in primary evidence: `git diff` enumeration instead of the delegate's self-report, source-text cross-checks for extractions, and seeded-failure tests for verification scripts. v3 adds an always-on token-economy clause for the top model itself: read only the needed line ranges, never re-read, route long command outputs through files, cite file:line instead of transcribing code, stop verifying once primary evidence suffices, and hand files to delegates by path + line range rather than pasted content. The skill text itself is in Japanese.
 
 ## License
 
